@@ -1,0 +1,30 @@
+name: 测试QQ邮件发送
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 通过587端口发送测试邮件
+        env:
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECEIVERS: ${{ secrets.EMAIL_RECEIVERS }}
+        run: |
+          python3 - <<'PY'
+          import os, smtplib
+          from email.mime.text import MIMEText
+          sender = os.environ['EMAIL_SENDER']
+          receivers = [r.strip() for r in os.environ['EMAIL_RECEIVERS'].split(',') if r.strip()]
+          msg = MIMEText('这是一封测试邮件：QQ邮箱587端口发送成功，股票分析报告以后就走这个通道。', 'plain', 'utf-8')
+          msg['Subject'] = '股票分析邮件通道测试'
+          msg['From'] = sender
+          msg['To'] = ', '.join(receivers)
+          with smtplib.SMTP('smtp.qq.com', 587, timeout=30) as s:
+              s.starttls()
+              s.login(sender, os.environ['EMAIL_PASSWORD'])
+              s.send_message(msg)
+          print('TEST_EMAIL_SENT_OK')
+          PY
